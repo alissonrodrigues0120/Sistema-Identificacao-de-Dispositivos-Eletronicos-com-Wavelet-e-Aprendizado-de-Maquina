@@ -1,0 +1,42 @@
+#ifndef CURRENT_MONITOR_H
+#define CURRENT_MONITOR_H
+
+#include <stdbool.h>
+#include "esp_err.h"
+
+#ifdef __cplusplus
+extern "C" {
+#endif
+
+/**
+ * @brief Estrutura do relatório gerado pela DWT e cálculo de RMS
+ */
+typedef struct {
+    float rms_current;           // Corrente RMS (Amperes)
+    float rms_voltage;    // <--- ADICIONE ISSO
+    float frequency;      // <--- ADICIONE ISSO
+    bool event_detected;         // Flag de transiente detectado pela Haar
+    float dwt_energy_cD1;        // Energia de Detalhe - Nível 1 (db4)
+    float dwt_energy_cD2;        // Energia de Detalhe - Nível 2 (db4)
+    float dwt_energy_cD3;        // Energia de Detalhe - Nível 3 (db4)
+    float dwt_energy_cD4;        // Energia de Detalhe - Nível 4 (db4)
+    float dwt_energy_cD5;        // Energia de Detalhe - Nível 5 (db4)
+    float dwt_energy_cA5;        // Energia de Aproximação - Nível 5 (db4)
+} current_monitor_report_t;
+/**
+ * @brief Inicializa o periférico ADC (GPIO36 / ADC1 Channel 0)
+ * @return esp_err_t ESP_OK em caso de sucesso
+ */
+esp_err_t current_monitor_init_adc(void);
+
+/**
+ * @brief Task FreeRTOS para amostragem, filtragem Haar/db4 e envio para a fila
+ * @param pvParameters Handle da QueueHandle_t
+ */
+void current_monitor_task(void *pvParameters);
+
+#ifdef __cplusplus
+}
+#endif
+
+#endif // CURRENT_MONITOR_H
