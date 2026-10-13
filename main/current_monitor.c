@@ -18,13 +18,11 @@ static const char *TAG = "CURRENT_MONITOR";
 #define WINDOW_SIZE            512
 #define ADC_UNIT               ADC_UNIT_1
 #define ADC_CHANNEL_CUR        ADC_CHANNEL_0  // GPIO36 (VP) - Corrente
-#define ADC_CHANNEL_VOLT       ADC_CHANNEL_3  // GPIO39 (VN) - Voltagem <--- NOVO (Ajuste o pino se necessário)
 
-#define K_CALIBRATION_CUR      0.00125f        // LSB -> Amperes
-#define K_CALIBRATION_VOLT     0.01f           // LSB -> Volts <--- NOVO (Calibre este valor!)
+#define K_CALIBRATION_CUR      0.00317f        // LSB -> Amperes
 
-#define THRESHOLD_HAAR_TRIGGER 0.08f           
-#define NOISE_CUTOFF              0.05f
+#define THRESHOLD_HAAR_TRIGGER 1.50f           
+#define NOISE_CUTOFF              0.08f
 
 static adc_oneshot_unit_handle_t s_adc_handle = NULL;
 
@@ -80,11 +78,7 @@ esp_err_t current_monitor_init_adc(void) {
     ret = adc_oneshot_config_channel(s_adc_handle, ADC_CHANNEL_CUR, &config);
     if (ret != ESP_OK) return ret;
 
-    // Configura canal de voltagem <--- NOVO
-    ret = adc_oneshot_config_channel(s_adc_handle, ADC_CHANNEL_VOLT, &config);
-    if (ret != ESP_OK) return ret;
-
-    ESP_LOGI(TAG, "ADC inicializado: Corrente(CH0) e Voltagem(CH3)");
+    ESP_LOGI(TAG, "ADC inicializado: Corrente(CH0)");
     return ESP_OK;
 }
 
@@ -98,7 +92,6 @@ void current_monitor_task(void *pvParameters) {
     }
 
     static float raw_current[WINDOW_SIZE];
-    static float raw_voltage[WINDOW_SIZE]; // <--- NOVO
     static float current_signal[WINDOW_SIZE];
 
     static float approx_L1[256], detail_L1[256];
@@ -107,13 +100,13 @@ void current_monitor_task(void *pvParameters) {
     static float approx_L4[32],  detail_L4[32];
     static float approx_L5[16],  detail_L5[16];
 
-    // Variáveis para cálculo de frequência <--- NOVO
+    // Variáveis para cálculo de frequência (zero-crossing na corrente)
     static int64_t last_zero_crossing = 0;
-    static float last_voltage_val = 0;
+    static float last_current_val = 0;
 
     while (1) {
-        float sum_curr = 0.0f, sum_volt = 0.0f;
-        float sum_sq_curr = 0.0f, sum_sq_volt = 0.0f;
+        float sum_curr = 0.0f;
+        float sum_sq_curr = 0.0f;
         bool trigger_event = false;
         int64_t period_us = 0;
 
@@ -121,30 +114,26 @@ void current_monitor_task(void *pvParameters) {
         for (int i = 0; i < WINDOW_SIZE; i++) {
             int64_t t_start = esp_timer_get_time();
             
-            int val_curr = 0, val_volt = 0;
+            int val_curr = 0;
             adc_oneshot_read(s_adc_handle, ADC_CHANNEL_CUR, &val_curr);
-            adc_oneshot_read(s_adc_handle, ADC_CHANNEL_VOLT, &val_volt); // <--- NOVO
-            
-            raw_current[i] = (float)val_curr;
-            raw_voltage[i] = (float)val_volt;
-            sum_curr += raw_current[i];
-            sum_volt += raw_voltage[i];
 
-            // Detecção de Frequência (Zero Crossing na Voltagem) <--- NOVO
+            raw_current[i] = (float)val_curr;
+            sum_curr += raw_current[i];
+
+            // Detecção de Frequência (Zero Crossing na Corrente)
             // Usamos a média simples para detectar a subida do sinal
-            float volt_inst = raw_voltage[i] - (sum_volt / WINDOW_SIZE); // Aproximação do offset
-            if (last_voltage_val < 0 && volt_inst >= 0) {
+            float curr_inst = raw_current[i] - (sum_curr / WINDOW_SIZE); // Aproximação do offset
+            if (last_current_val < 0 && curr_inst >= 0) {
                 int64_t now = esp_timer_get_time();
                 period_us = now - last_zero_crossing;
                 last_zero_crossing = now;
             }
-            last_voltage_val = volt_inst;
+            last_current_val = curr_inst;
 
             while ((esp_timer_get_time() - t_start) < 260) { }
         }
 
         float dc_offset_curr = sum_curr / (float)WINDOW_SIZE;
-        float dc_offset_volt = sum_volt / (float)WINDOW_SIZE; // <--- NOVO
 
         // 2) Processamento de Sinais
         for (int i = 0; i < WINDOW_SIZE; i++) {
@@ -152,10 +141,6 @@ void current_monitor_task(void *pvParameters) {
             float i_inst = (raw_current[i] - dc_offset_curr) * K_CALIBRATION_CUR;
             current_signal[i] = i_inst;
             sum_sq_curr += i_inst * i_inst;
-
-            // Voltagem <--- NOVO
-            float v_inst = (raw_voltage[i] - dc_offset_volt) * K_CALIBRATION_VOLT;
-            sum_sq_volt += v_inst * v_inst;
 
             if (i > 0) {
                 float d1_haar = (current_signal[i] - current_signal[i - 1]) * 0.70710678f;
@@ -168,18 +153,16 @@ void current_monitor_task(void *pvParameters) {
         if (report.rms_current < NOISE_CUTOFF) {
             report.rms_current = 0.0f;
             report.event_detected = false;
+            report.frequency = 0.0f;   // Sem corrente, não há zero-crossing confiável
         } else {
             report.event_detected = trigger_event;
-        }
 
-        // Voltagem RMS <--- NOVO
-        report.rms_voltage = sqrtf(sum_sq_volt / (float)WINDOW_SIZE);
-
-        // Frequência <--- NOVO
-        if (period_us > 0) {
-            report.frequency = 1000000.0f / (float)period_us;
-        } else {
-            report.frequency = 0.0f; 
+            // Frequência (zero-crossing na corrente)
+            if (period_us > 0) {
+                report.frequency = 1000000.0f / (float)period_us;
+            } else {
+                report.frequency = 0.0f;
+            }
         }
 
         // 4) Wavelets (Permanece igual)

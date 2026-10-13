@@ -5,7 +5,7 @@ import os
 import paho.mqtt.client as mqtt
 
 # Configurações do Broker MQTT
-BROKER_ADDRESS = "192.168.0.5"  # Altere para o IP do seu broker
+BROKER_ADDRESS = "192.168.0.9"  # Altere para o IP do seu broker
 PORT = 1883
 TOPIC = "nilm/monitor/relatorio"
 CSV_FILE = "dataset_nilm.csv"
@@ -14,9 +14,7 @@ CSV_FILE = "dataset_nilm.csv"
 HEADER = [
     "timestamp",
     "rms",
-    "voltage",   # <--- NOVO
     "freq",      # <--- NOVO
-    "power_va",  # <--- NOVO (potência aparente = V * I)
     "event",
     "cD1",
     "cD2",
@@ -52,7 +50,7 @@ def preparar_csv():
       print(f"[SISTEMA] Usando arquivo existente '{CSV_FILE}'.")
       return
 
-    # Cabeçalho antigo (sem voltage/freq): renomeia para não misturar colunas
+    # Cabeçalho antigo (colunas diferentes): renomeia para não misturar colunas
     backup = f"{os.path.splitext(CSV_FILE)[0]}_antigo_{datetime.now():%Y%m%d_%H%M%S}.csv"
     os.rename(CSV_FILE, backup)
     print(f"[AVISO] Cabeçalho antigo detectado. Arquivo movido para '{backup}'.")
@@ -72,17 +70,13 @@ def on_message(client, userdata, msg):
     data = json.loads(msg.payload.decode("utf-8"))
 
     rms = float(data.get("rms", 0.0))
-    voltage = float(data.get("voltage", 0.0))
     freq = float(data.get("freq", 0.0))
-    power_va = rms * voltage
     event = 1 if data.get("event", False) else 0
 
     row = [
         datetime.now().isoformat(),
         rms,
-        voltage,
         freq,
-        round(power_va, 3),
         event,
         data.get("cD1", 0.0),
         data.get("cD2", 0.0),
@@ -98,8 +92,8 @@ def on_message(client, userdata, msg):
 
     amostras_gravadas += 1
     print(
-        f"[#{amostras_gravadas:05d}] I: {rms:.3f} A | V: {voltage:.1f} V | "
-        f"f: {freq:.2f} Hz | S: {power_va:.1f} VA | "
+        f"[#{amostras_gravadas:05d}] I: {rms:.3f} A | "
+        f"f: {freq:.2f} Hz | "
         f"Transiente: {bool(event)} | Classe: '{LABEL}'"
     )
 

@@ -14,7 +14,7 @@ static const char *TAG = "main";
 
 void app_main(void)
 {
-    ESP_LOGI(TAG, "Iniciando monitor de corrente/tensao/frequencia com Wavelets (Haar + db4)...");
+    ESP_LOGI(TAG, "Iniciando monitor de corrente/frequencia com Wavelets (Haar + db4)...");
 
     // 1) Inicialização NVS + Wi-Fi + MQTT
     mqtt_bridge_init();
@@ -39,9 +39,8 @@ void app_main(void)
         if (xQueueReceive(report_queue, &report, portMAX_DELAY) == pdTRUE) {
 
             // <--- NOVO: mostra os valores no monitor serial
-            ESP_LOGI(TAG, "I=%.3f A | V=%.1f V | f=%.2f Hz | evento=%d",
+            ESP_LOGI(TAG, "I=%.3f A | f=%.2f Hz | evento=%d",
                      report.rms_current,
-                     report.rms_voltage,
                      report.frequency,
                      report.event_detected);
 
