@@ -2,3 +2,4 @@ build
 sdkconfig
 managed_components
 main/idf_component.yml
+__pycache__
