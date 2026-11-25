@@ -1,5 +1,5 @@
 build
 sdkconfig
 managed_components
-*.csv
 main/idf_component.yml
+__pycache__

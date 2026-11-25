@@ -17,7 +17,7 @@ static const char *TAG = "MQTT_BRIDGE";
 // Configurações de Rede e Broker MQTT
 #define WIFI_SSID           "brisa-luis"
 #define WIFI_PASS           "zY654KVO"
-#define MQTT_BROKER_URI     "mqtt://192.168.0.5:1883" // Altere para o IP do seu broker
+#define MQTT_BROKER_URI     "mqtt://192.168.0.9:1883" // Altere para o IP do seu broker
 #define MQTT_TOPIC          "nilm/monitor/relatorio"
 
 static esp_mqtt_client_handle_t s_mqtt_client = NULL;
@@ -36,9 +36,20 @@ static void mqtt_event_handler(void *handler_args, esp_event_base_t base, int32_
             s_mqtt_connected = false;
             break;
         case MQTT_EVENT_ERROR:
-            ESP_LOGE(TAG, "Erro na comunicação MQTT.");
+            if (event->error_handle->error_type == MQTT_ERROR_TYPE_TCP_TRANSPORT) {
+                ESP_LOGE(TAG, "Erro TCP: sock_errno=%d (%s), tls=%s",
+                         event->error_handle->esp_transport_sock_errno,
+                         strerror(event->error_handle->esp_transport_sock_errno),
+                         esp_err_to_name(event->error_handle->esp_tls_last_esp_err));
+            } else if (event->error_handle->error_type == MQTT_ERROR_TYPE_CONNECTION_REFUSED) {
+                ESP_LOGE(TAG, "Conexão recusada pelo broker, code=0x%x",
+                         event->error_handle->connect_return_code);
+            } else {
+                ESP_LOGE(TAG, "Erro MQTT (tipo=%d)", event->error_handle->error_type);
+            }
+            s_mqtt_connected = false;
             break;
-        default:
+            default:
             break;
     }
 }
@@ -117,6 +128,7 @@ void mqtt_bridge_publish_report(const current_monitor_report_t *report) {
     int len = snprintf(payload, sizeof(payload),
                        "{"
                        "\"rms\":%.3f,"
+                       "\"freq\":%.2f,"
                        "\"event\":%s,"
                        "\"cD1\":%.6f,"
                        "\"cD2\":%.6f,"
@@ -126,6 +138,7 @@ void mqtt_bridge_publish_report(const current_monitor_report_t *report) {
                        "\"cA5\":%.6f"
                        "}",
                        report->rms_current,
+                       report->frequency,
                        report->event_detected ? "true" : "false",
                        report->dwt_energy_cD1,
                        report->dwt_energy_cD2,

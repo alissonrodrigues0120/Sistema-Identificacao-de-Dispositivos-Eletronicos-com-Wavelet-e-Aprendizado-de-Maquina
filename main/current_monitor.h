@@ -13,7 +13,6 @@ extern "C" {
  */
 typedef struct {
     float rms_current;           // Corrente RMS (Amperes)
-    float rms_voltage;    // <--- ADICIONE ISSO
     float frequency;      // <--- ADICIONE ISSO
     bool event_detected;         // Flag de transiente detectado pela Haar
     float dwt_energy_cD1;        // Energia de Detalhe - Nível 1 (db4)
