@@ -118,6 +118,11 @@ bool mqtt_bridge_is_connected(void) {
     return s_mqtt_connected;
 }
 
+void mqtt_bridge_publish_label(const char *label) {
+    if (!s_mqtt_connected || s_mqtt_client == NULL) return;
+    esp_mqtt_client_publish(s_mqtt_client, "nilm/monitor/classe", label, 0, 1, 0);
+}
+
 // Publica o relatório formatado em JSON compatível com o script Grafico.py
 void mqtt_bridge_publish_report(const current_monitor_report_t *report) {
     if (!s_mqtt_connected || s_mqtt_client == NULL) {

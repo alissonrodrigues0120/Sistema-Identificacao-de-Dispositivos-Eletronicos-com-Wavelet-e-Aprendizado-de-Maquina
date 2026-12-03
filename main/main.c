@@ -9,6 +9,7 @@
 
 #include "current_monitor.h"
 #include "mqtt_bridge.h"
+#include "nilm_classifier.h"
 
 static const char *TAG = "main";
 
@@ -38,7 +39,22 @@ void app_main(void)
     while (1) {
         if (xQueueReceive(report_queue, &report, portMAX_DELAY) == pdTRUE) {
 
-            // <--- NOVO: mostra os valores no monitor serial
+
+        uint8_t cls = nilm_classifier_run(&report);
+            const char *carga = nilm_classifier_name(cls);
+
+            ESP_LOGI(TAG, "I=%.3f A | f=%.2f Hz | evento=%d | carga: %s",
+                     report.rms_current, report.frequency, report.event_detected, carga);
+
+            if (mqtt_bridge_is_connected()) {
+                mqtt_bridge_publish_report(&report);
+                mqtt_bridge_publish_label(carga);
+            } else {
+                ESP_LOGW(TAG, "MQTT não conectado, relatório descartado.");
+            }
+
+             /*
+              * usado para coleta de dados
             ESP_LOGI(TAG, "I=%.3f A | f=%.2f Hz | evento=%d",
                      report.rms_current,
                      report.frequency,
@@ -49,6 +65,8 @@ void app_main(void)
             } else {
                 ESP_LOGW(TAG, "MQTT não conectado, relatório descartado.");
             }
+
+            */
         }
     }
 }
