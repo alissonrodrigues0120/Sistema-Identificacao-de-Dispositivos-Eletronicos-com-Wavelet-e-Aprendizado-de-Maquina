@@ -1,5 +1,5 @@
 idf_component_register(
-    SRCS "main.c" "current_monitor.c" "mqtt_bridge.c" "nilm_classifier.c"
+    SRCS "main.c" "current_monitor.c" "mqtt_bridge.c"
     INCLUDE_DIRS "."
     REQUIRES
         esp_wifi

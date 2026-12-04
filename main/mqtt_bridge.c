@@ -129,29 +129,24 @@ void mqtt_bridge_publish_report(const current_monitor_report_t *report) {
         return;
     }
 
-    char payload[380];
+    char payload[700];
     int len = snprintf(payload, sizeof(payload),
-                       "{"
-                       "\"rms\":%.3f,"
-                       "\"freq\":%.2f,"
-                       "\"event\":%s,"
-                       "\"cD1\":%.6f,"
-                       "\"cD2\":%.6f,"
-                       "\"cD3\":%.6f,"
-                       "\"cD4\":%.6f,"
-                       "\"cD5\":%.6f,"
-                       "\"cA5\":%.6f"
-                       "}",
-                       report->rms_current,
-                       report->frequency,
-                       report->event_detected ? "true" : "false",
-                       report->dwt_energy_cD1,
-                       report->dwt_energy_cD2,
-                       report->dwt_energy_cD3,
-                       report->dwt_energy_cD4,
-                       report->dwt_energy_cD5,
-                       report->dwt_energy_cA5);
+        "{\"rms\":%.3f,\"freq\":%.2f,\"event\":%s,"
+        "\"cD1\":%.6f,\"cD2\":%.6f,\"cD3\":%.6f,\"cD4\":%.6f,\"cD5\":%.6f,\"cA5\":%.6f,"
+        "\"sD1\":%.6f,\"sD2\":%.6f,\"sD3\":%.6f,\"sD4\":%.6f,\"sD5\":%.6f,\"sA5\":%.6f,"
+        "\"kD1\":%.4f,\"kD2\":%.4f,\"kD3\":%.4f,\"kD4\":%.4f,\"kD5\":%.4f,\"kA5\":%.4f}",
+        report->rms_current, report->frequency, report->event_detected ? "true" : "false",
+        report->dwt_energy_cD1, report->dwt_energy_cD2, report->dwt_energy_cD3,
+        report->dwt_energy_cD4, report->dwt_energy_cD5, report->dwt_energy_cA5,
+        report->dwt_std_cD1, report->dwt_std_cD2, report->dwt_std_cD3,
+        report->dwt_std_cD4, report->dwt_std_cD5, report->dwt_std_cA5,
+        report->dwt_kurt_cD1, report->dwt_kurt_cD2, report->dwt_kurt_cD3,
+        report->dwt_kurt_cD4, report->dwt_kurt_cD5, report->dwt_kurt_cA5);
 
+    if (len <= 0 || len >= (int)sizeof(payload)) {
+        ESP_LOGE(TAG, "Payload truncado (%d bytes), relatorio descartado", len);
+        return;
+    }
     int msg_id = esp_mqtt_client_publish(s_mqtt_client, MQTT_TOPIC, payload, len, 1, 0);
     ESP_LOGI(TAG, "Relatório de 5 Níveis enviado via MQTT (msg_id=%d)", msg_id);
 }

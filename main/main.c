@@ -9,67 +9,55 @@
 
 #include "current_monitor.h"
 #include "mqtt_bridge.h"
-#include "nilm_classifier.h"
 
 static const char *TAG = "main";
 
 void app_main(void)
 {
-    ESP_LOGI(TAG, "Iniciando monitor de corrente/frequencia com Wavelets (Haar + db4)...");
+    ESP_LOGI(TAG, "Monitor de corrente: DWT db4 (5 niveis) com energia, desvio padrao e curtose");
 
-    // 1) Inicialização NVS + Wi-Fi + MQTT
+    // 1) NVS + Wi-Fi + MQTT
     mqtt_bridge_init();
 
-    // 2) Inicialização ADC (corrente + tensão)
+    // 2) ADC (corrente)
     ESP_ERROR_CHECK(current_monitor_init_adc());
 
     // 3) Fila com 1 posição
     QueueHandle_t report_queue = xQueueCreate(1, sizeof(current_monitor_report_t));
     if (report_queue == NULL) {
-        ESP_LOGE(TAG, "Falha ao criar fila de relatórios");
+        ESP_LOGE(TAG, "Falha ao criar fila de relatorios");
         return;
     }
 
-    // 4) Task de Aquisição + DWT db4 no Core 1
+    // 4) Task de aquisição + DWT no Core 1
     xTaskCreatePinnedToCore(current_monitor_task, "current_monitor", 8192,
                             report_queue, 5, NULL, 1);
 
     // 5) Loop principal
     current_monitor_report_t report;
+    uint32_t enviados = 0;
     while (1) {
-        if (xQueueReceive(report_queue, &report, portMAX_DELAY) == pdTRUE) {
+        if (xQueueReceive(report_queue, &report, portMAX_DELAY) != pdTRUE) {
+            continue;
+        }
 
+        char fbuf[12];
+        if (report.frequency > 0.0f) snprintf(fbuf, sizeof(fbuf), "%.2f", report.frequency);
+        else                         snprintf(fbuf, sizeof(fbuf), "---");
 
-        uint8_t cls = nilm_classifier_run(&report);
-            const char *carga = nilm_classifier_name(cls);
+        ESP_LOGI(TAG, "I=%.3f A | f=%s Hz | ev=%d | E(cD1)=%.5f | sd(cD1)=%.5f | k(cD1)=%.2f",
+                 report.rms_current, fbuf, report.event_detected,
+                 report.dwt_energy_cD1, report.dwt_std_cD1, report.dwt_kurt_cD1);
 
-            ESP_LOGI(TAG, "I=%.3f A | f=%.2f Hz | evento=%d | carga: %s",
-                     report.rms_current, report.frequency, report.event_detected, carga);
-
-            if (mqtt_bridge_is_connected()) {
-                mqtt_bridge_publish_report(&report);
-                mqtt_bridge_publish_label(carga);
-            } else {
-                ESP_LOGW(TAG, "MQTT não conectado, relatório descartado.");
+        if (mqtt_bridge_is_connected()) {
+            mqtt_bridge_publish_report(&report);
+            enviados++;
+            if (enviados % 100 == 0) {
+                ESP_LOGI(TAG, "%lu relatorios enviados", (unsigned long)enviados);
             }
-
-             /*
-              * usado para coleta de dados
-            ESP_LOGI(TAG, "I=%.3f A | f=%.2f Hz | evento=%d",
-                     report.rms_current,
-                     report.frequency,
-                     report.event_detected);
-
-            if (mqtt_bridge_is_connected()) {
-                mqtt_bridge_publish_report(&report);
-            } else {
-                ESP_LOGW(TAG, "MQTT não conectado, relatório descartado.");
-            }
-
-            */
+        } else {
+            ESP_LOGW(TAG, "MQTT nao conectado, relatorio descartado.");
         }
     }
 }
-
-
 
