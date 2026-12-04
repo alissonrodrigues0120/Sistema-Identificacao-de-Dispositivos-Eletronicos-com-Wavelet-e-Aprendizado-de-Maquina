@@ -11,7 +11,7 @@ extern "C" {
 void mqtt_bridge_init(void);
 void mqtt_bridge_publish_label(const char *label);
 bool mqtt_bridge_is_connected(void);
-void mqtt_bridge_publish_report(const current_monitor_report_t *report);
+void mqtt_bridge_publish_report(const current_monitor_report_t *report, const char *label);
 
 #ifdef __cplusplus
 }

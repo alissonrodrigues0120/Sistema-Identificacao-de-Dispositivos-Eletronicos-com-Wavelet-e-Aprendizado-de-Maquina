@@ -9,6 +9,7 @@
 
 #include "current_monitor.h"
 #include "mqtt_bridge.h"
+#include "nilm_classifier.h"
 
 static const char *TAG = "main";
 
@@ -45,12 +46,17 @@ void app_main(void)
         if (report.frequency > 0.0f) snprintf(fbuf, sizeof(fbuf), "%.2f", report.frequency);
         else                         snprintf(fbuf, sizeof(fbuf), "---");
 
-        ESP_LOGI(TAG, "I=%.3f A | f=%s Hz | ev=%d | E(cD1)=%.5f | sd(cD1)=%.5f | k(cD1)=%.2f",
+        uint8_t cls_idx = nilm_classifier_run(&report);
+        const char *aparelho = nilm_classifier_name(cls_idx);
+
+        ESP_LOGI(TAG, "I=%.3f A | f=%s Hz | ev=%d | E(cD1)=%.5f | sd(cD1)=%.5f | k(cD1)=%.2f | carga=%s",
                  report.rms_current, fbuf, report.event_detected,
-                 report.dwt_energy_cD1, report.dwt_std_cD1, report.dwt_kurt_cD1);
+                 report.dwt_energy_cD1, report.dwt_std_cD1, report.dwt_kurt_cD1,
+                 aparelho);
 
         if (mqtt_bridge_is_connected()) {
-            mqtt_bridge_publish_report(&report);
+            mqtt_bridge_publish_report(&report, aparelho);
+            mqtt_bridge_publish_label(aparelho);
             enviados++;
             if (enviados % 100 == 0) {
                 ESP_LOGI(TAG, "%lu relatorios enviados", (unsigned long)enviados);
@@ -60,4 +66,3 @@ void app_main(void)
         }
     }
 }
-
