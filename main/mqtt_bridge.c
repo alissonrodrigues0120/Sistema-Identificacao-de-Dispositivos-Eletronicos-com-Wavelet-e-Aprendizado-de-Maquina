@@ -119,12 +119,12 @@ bool mqtt_bridge_is_connected(void) {
 }
 
 // Publica o relatório formatado em JSON compatível com o script Grafico.py
-void mqtt_bridge_publish_report(const current_monitor_report_t *report) {
+void mqtt_bridge_publish_report(const current_monitor_report_t *report, const char *device) {
     if (!s_mqtt_connected || s_mqtt_client == NULL) {
         return;
     }
 
-    char payload[380];
+    char payload[420];
     int len = snprintf(payload, sizeof(payload),
                        "{"
                        "\"rms\":%.3f,"
@@ -135,7 +135,8 @@ void mqtt_bridge_publish_report(const current_monitor_report_t *report) {
                        "\"cD3\":%.6f,"
                        "\"cD4\":%.6f,"
                        "\"cD5\":%.6f,"
-                       "\"cA5\":%.6f"
+                       "\"cA5\":%.6f,"
+                       "\"device\":\"%s\""
                        "}",
                        report->rms_current,
                        report->frequency,
@@ -145,7 +146,8 @@ void mqtt_bridge_publish_report(const current_monitor_report_t *report) {
                        report->dwt_energy_cD3,
                        report->dwt_energy_cD4,
                        report->dwt_energy_cD5,
-                       report->dwt_energy_cA5);
+                       report->dwt_energy_cA5,
+                       (device != NULL) ? device : "desconhecido");
 
     int msg_id = esp_mqtt_client_publish(s_mqtt_client, MQTT_TOPIC, payload, len, 1, 0);
     ESP_LOGI(TAG, "Relatório de 5 Níveis enviado via MQTT (msg_id=%d)", msg_id);

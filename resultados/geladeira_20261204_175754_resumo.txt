@@ -1,0 +1,8 @@
+Amostras: 3000 | Acertos: 1269 | Acuracia: 42.30%
+
+Por aparelho real:
+  geladeira         1269/3000   42.30%
+
+Matriz de confusao (linhas = real, colunas = previsto pelo ESP32):
+                       geladeira  sanduicheira     sem_carga    ventilador
+  geladeira                 1269             1          1263           467

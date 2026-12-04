@@ -9,6 +9,7 @@
 
 #include "current_monitor.h"
 #include "mqtt_bridge.h"
+#include "predict.h"
 
 static const char *TAG = "main";
 
@@ -38,14 +39,18 @@ void app_main(void)
     while (1) {
         if (xQueueReceive(report_queue, &report, portMAX_DELAY) == pdTRUE) {
 
-            // <--- NOVO: mostra os valores no monitor serial
-            ESP_LOGI(TAG, "I=%.3f A | f=%.2f Hz | evento=%d",
+
+            // Classifica (RMS + energias DWT) com o modelo NILM embarcado
+            const char *dispositivo = predict_classify(&report);
+
+            ESP_LOGI(TAG, "I=%.3f A | f=%.2f Hz | evento=%d | dispositivo=%s",
                      report.rms_current,
                      report.frequency,
-                     report.event_detected);
+                     report.event_detected,
+                     dispositivo);
 
             if (mqtt_bridge_is_connected()) {
-                mqtt_bridge_publish_report(&report);
+                mqtt_bridge_publish_report(&report, dispositivo);
             } else {
                 ESP_LOGW(TAG, "MQTT não conectado, relatório descartado.");
             }

@@ -13,7 +13,7 @@ extern "C" {
  */
 typedef struct {
     float rms_current;           // Corrente RMS (Amperes)
-    float frequency;      // <--- ADICIONE ISSO
+    float frequency;      // <--- frequency
     bool event_detected;         // Flag de transiente detectado pela Haar
     float dwt_energy_cD1;        // Energia de Detalhe - Nível 1 (db4)
     float dwt_energy_cD2;        // Energia de Detalhe - Nível 2 (db4)
@@ -21,6 +21,7 @@ typedef struct {
     float dwt_energy_cD4;        // Energia de Detalhe - Nível 4 (db4)
     float dwt_energy_cD5;        // Energia de Detalhe - Nível 5 (db4)
     float dwt_energy_cA5;        // Energia de Aproximação - Nível 5 (db4)
+    int   predicted_class;       // Classe prevista pelo MLP (índice em NILM_CLASS_NAMES; -1 = sem carga)
 } current_monitor_report_t;
 /**
  * @brief Inicializa o periférico ADC (GPIO36 / ADC1 Channel 0)

@@ -1,0 +1,8 @@
+Amostras: 500 | Acertos: 343 | Acuracia: 68.60%
+
+Por aparelho real:
+  liquidificador     343/500    68.60%
+
+Matriz de confusao (linhas = real, colunas = previsto pelo ESP32):
+                       cafeteira     geladeira  liquidificad     sem_carga    ventilador
+  liquidificador               2           134           343            20             1

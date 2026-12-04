@@ -1,0 +1,8 @@
+Amostras: 200 | Acertos: 175 | Acuracia: 87.50%
+
+Por aparelho real:
+  sanduicheira       175/200    87.50%
+
+Matriz de confusao (linhas = real, colunas = previsto pelo ESP32):
+                       cafeteira  sanduicheira
+  sanduicheira                25           175

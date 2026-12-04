@@ -1,0 +1,8 @@
+Amostras: 177 | Acertos: 130 | Acuracia: 73.45%
+
+Por aparelho real:
+  cafeteira          130/177    73.45%
+
+Matriz de confusao (linhas = real, colunas = previsto pelo ESP32):
+                       cafeteira  sanduicheira     sem_carga
+  cafeteira                  130             1            46
