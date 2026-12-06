@@ -1,0 +1,6 @@
+Dispositivo,Amostras,Precisao,Revocacao,F1_Score
+cafeteira,131,0.9924,1.0,0.9962
+geladeira,1528,0.9987,0.998,0.9984
+liquidificador,98,0.9898,0.9898,0.9898
+sanduicheira,139,1.0,1.0,1.0
+ventilador,474,0.9958,0.9958,0.9958

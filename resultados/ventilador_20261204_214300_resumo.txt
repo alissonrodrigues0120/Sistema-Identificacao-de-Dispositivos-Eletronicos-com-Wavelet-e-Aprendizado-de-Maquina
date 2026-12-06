@@ -1,0 +1,8 @@
+Amostras: 600 | Acertos: 569 | Acuracia: 94.83%
+
+Por aparelho real:
+  ventilador         569/600    94.83%
+
+Matriz de confusao (linhas = real, colunas = previsto pelo ESP32):
+                       geladeira  liquidificad     sem_carga    ventilador
+  ventilador                  19             3             9           569

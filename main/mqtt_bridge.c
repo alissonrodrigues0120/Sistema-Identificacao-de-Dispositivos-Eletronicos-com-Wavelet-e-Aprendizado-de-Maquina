@@ -15,8 +15,8 @@
 static const char *TAG = "MQTT_BRIDGE";
 
 // Configurações de Rede e Broker MQTT
-#define WIFI_SSID           "brisa-luis"
-#define WIFI_PASS           "zY654KVO"
+#define WIFI_SSID           "brisa-2504280"
+#define WIFI_PASS           "eubcidpn"
 #define MQTT_BROKER_URI     "mqtt://192.168.0.9:1883" // Altere para o IP do seu broker
 #define MQTT_TOPIC          "nilm/monitor/relatorio"
 
