@@ -16,7 +16,7 @@ O fluxo operacional do sistema é dividido em três camadas integradas:
 
 2. **Firmware Embarcado (ESP-IDF v6.0.2 / FreeRTOS):**
    * **Core 1 (`current_monitor`):** Aquisição determinística via `ADC1` (12 bits) em janelas de $N = 512$ amostras a $T_s = 260\ \mu\text{s}$ ($f_s \approx 3.846\text{ Hz}$), remoção de *offset* CC, cálculo de corrente eficaz ($I_{\text{rms}}$), detecção de frequência por cruzamento por zero, detecção rápida de transientes (Wavelet de Haar) e decomposição multirresolução **DWT `db4` de 5 níveis**.
-   * **Core 0 (`predict` + `mqtt_bridge`):** Filtragem de ruído de fundo ($I_{\text{rms}} < 0,08\text{ A} \rightarrow \text{``sem\_carga''}$), inferência local do classificador embarcado (`nilm_modelo.h`, sem dependências externas) e publicação de relatórios JSON a cada $250\text{ ms}$ no tópico `nilm/monitor/relatorio`.
+   * **Core 0 (`predict` + `mqtt_bridge`):** Filtragem de ruído de fundo, inferência local do classificador embarcado (`nilm_modelo.h`, sem dependências externas) e publicação de relatórios JSON a cada $250\text{ ms}$ no tópico `nilm/monitor/relatorio`.
 
 3. **Treinamento e Validação em Tempo Real (Python):**
    * Coleta e saneamento da base experimental (`coletor_dataset.py` e `dataset_nilm.csv`).
